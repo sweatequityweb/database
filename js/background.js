@@ -5,12 +5,12 @@ const c=document.createElement('canvas');c.id='sky';c.setAttribute('aria-hidden'
 const x=c.getContext('2d'),still=matchMedia('(prefers-reduced-motion: reduce)'),light=matchMedia('(prefers-color-scheme: light)');
 // sun emblems as points on a -1..1 square and the lines between them
 const SYS=[
- {n:'Academics',at:[.08,.24],col:['#82b1ff','#1e4fa8'],p:[[0,-.4],[-.9,-.55],[-.9,.4],[0,.6],[.9,.4],[.9,-.55]],l:[[0,1],[1,2],[2,3],[3,4],[4,5],[5,0],[0,3]]},
- {n:'Arts',at:[.92,.2],col:['#ff80ab','#ad1457'],p:[[.8,-.8],[0,0],[-.25,.05],[-.05,.25],[-.8,.8],[-.55,.2]],l:[[0,1],[1,2],[1,3],[2,5],[5,4],[4,3]]},
+ {n:'Academics',at:[.09,.33],col:['#9cc3ff','#1e4fa8'],p:[[0,-.4],[-.9,-.55],[-.9,.4],[0,.6],[.9,.4],[.9,-.55]],l:[[0,1],[1,2],[2,3],[3,4],[4,5],[5,0],[0,3]]},
+ {n:'Arts',at:[.9,.32],col:['#ff80ab','#ad1457'],p:[[.8,-.8],[0,0],[-.25,.05],[-.05,.25],[-.8,.8],[-.55,.2]],l:[[0,1],[1,2],[1,3],[2,5],[5,4],[4,3]]},
  {n:'Performance',at:[.1,.8],col:['#ffd54f','#8d6000'],p:[[-.4,.55],[-.7,.75],[-.4,-.7],[.6,-.85],[.6,.4],[.3,.6]],l:[[1,0],[0,2],[2,3],[3,4],[4,5]]},
  {n:'Athletics',at:[.9,.82],col:['#69f0ae','#1b6e3c'],p:[[.35,-.85],[.1,-.35],[-.2,.2],[-.8,.15],[.7,-.15],[.4,.4],[.5,.9],[-.5,.75]],l:[[0,1],[1,2],[1,3],[1,4],[2,5],[5,6],[2,7]]}
 ];
-const PL=[[42,.00055,3],[68,.00034,4.5],[98,.0002,3.5]]; // orbit radius, speed, size
+const PL=[[52,.00055,4.5],[86,.00034,6.5],[122,.0002,5.5]]; // orbit radius, speed, size
 let W,H,S,stars=[],waves=[],m=null,mass=0,last={x:0,y:0},off=0,raf=0;
 function size(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0);
  S=Math.max(.65,Math.min(1.25,Math.min(W,H)/750));
@@ -33,23 +33,23 @@ function paint(){
  mass+=((m?1:0)-mass)*.07;if(m){last.x+=(m.x-last.x)*.18;last.y+=(m.y-last.y)*.18}
  waves=waves.filter(w=>now-w.t<2200);
  // fabric
- x.strokeStyle=p;x.lineWidth=1;x.globalAlpha=L?.14:.17;
+ x.strokeStyle=p;x.lineWidth=1;x.globalAlpha=L?.34:.55;
  for(let a=24;a<W;a+=56)path(Array.from({length:Math.ceil(H/18)+1},(_,i)=>[a,i*18]),now);
  for(let b=24;b<H;b+=56)path(Array.from({length:Math.ceil(W/18)+1},(_,i)=>[i*18,b]),now);
  x.fillStyle=p;
- for(const[a,b,r,t]of stars){x.globalAlpha=(L?.3:.5)+Math.sin(now/900+t)*.2;const q=warp(a,b,now);dot(q[0],q[1],r)}
+ for(const[a,b,r,t]of stars){x.globalAlpha=(L?.6:.8)+Math.sin(now/900+t)*.2;const q=warp(a,b,now);dot(q[0],q[1],r)}
  SYS.forEach((s,n)=>{
   const cx=s.at[0]*W,cy=s.at[1]*H,col=s.col[L?1:0],near=m?Math.max(0,1-Math.hypot(m.x-cx,m.y-cy)/260):0,tilt=(n%2?-1:1)*.35,ct=Math.cos(tilt),st=Math.sin(tilt);
   const orbit=(r,a)=>{const u=Math.cos(a)*r*S,v=Math.sin(a)*r*S*.48;return[cx+u*ct-v*st,cy+u*st+v*ct]};
   x.strokeStyle=x.fillStyle=col;
-  PL.forEach(([r,v,z],i)=>{x.globalAlpha=.25+near*.35;x.lineWidth=1;path(Array.from({length:49},(_,j)=>orbit(r,j/48*6.2832)),now);
+  PL.forEach(([r,v,z],i)=>{x.globalAlpha=.7+near*.3;x.lineWidth=1.6;path(Array.from({length:49},(_,j)=>orbit(r,j/48*6.2832)),now);
    const a=now*v+n*2+i*2.1;
    for(let k=7;k>=0;k--){const q=warp(...orbit(r,a-k*.07),now);x.globalAlpha=k?.28*(1-k/8):.95;dot(q[0],q[1],z*S*(1-k/12))}});
-  const[sx,sy]=warp(cx,cy,now),R=(17+near*5)*S;
-  x.globalAlpha=.16;dot(sx,sy,R*1.9+Math.sin(now/700+n)*2);x.globalAlpha=.95;dot(sx,sy,R);
+  const[sx,sy]=warp(cx,cy,now),R=(25+near*5)*S;
+  x.globalAlpha=.3;dot(sx,sy,R*1.9+Math.sin(now/700+n)*2);x.globalAlpha=.95;dot(sx,sy,R);
   x.strokeStyle=L?'#fff':'#140a24';x.lineWidth=2;x.lineCap='round';x.beginPath();
   for(const[a,b]of s.l){x.moveTo(sx+s.p[a][0]*R*.65,sy+s.p[a][1]*R*.65);x.lineTo(sx+s.p[b][0]*R*.65,sy+s.p[b][1]*R*.65)}x.stroke();
-  x.globalAlpha=near;x.font='500 13px Roboto,system-ui,sans-serif';x.textAlign='center';x.fillText(s.n,sx,sy+R+20)});
+  x.globalAlpha=.85+near*.15;x.font='500 13px Roboto,system-ui,sans-serif';x.textAlign='center';x.fillText(s.n,sx,sy+R+20)});
  x.strokeStyle=p;x.lineWidth=2;
  for(const w of waves){const age=now-w.t;for(let i=0;i<3;i++){const r=age*.7-i*38;if(r<=0)continue;x.globalAlpha=.55*w.k*(1-age/2200)/(i+1);x.beginPath();x.arc(w.x,w.y,r,0,7);x.stroke()}}
  x.globalAlpha=1}
