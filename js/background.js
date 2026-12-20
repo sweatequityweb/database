@@ -70,7 +70,7 @@ addEventListener('pointerdown',e=>{point(e);if(!e.target.closest('nav,.sub,input
 addEventListener('pointerup',e=>{if(e.pointerType!=='mouse')off=setTimeout(release,900)});
 addEventListener('pointercancel',release);
 document.documentElement.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')release()});
-addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('nav button,.sub button');if(!b)return;const r=b.getBoundingClientRect();
+addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('nav button,.sub button,.dock button');if(!b)return;const r=b.getBoundingClientRect();
  ripple(e.clientX||r.x+r.width/2,e.clientY||r.y+r.height/2,1)},true);
 addEventListener('resize',()=>{if(innerWidth!==W||Math.abs(innerHeight-H)>120)size()});
 still.addEventListener('change',()=>{size();if(!still.matches&&!raf)loop()});

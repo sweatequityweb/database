@@ -77,3 +77,37 @@ dialog.pv[open]{display:flex;flex-direction:column}dialog.pv::backdrop{backgroun
 #sky{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
 .card:not(.hero){background:color-mix(in srgb,var(--s1) 58%,transparent)}
 @media print{#sky{display:none}}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px}
+.tag{background:var(--s2);color:var(--on);border:1px solid var(--line);border-radius:10px;padding:9px 13px;font:500 14px Roboto,sans-serif;cursor:pointer;transition:transform .12s,border-color .12s}
+.tag:hover:enabled{border-color:var(--p);transform:translateY(-2px)}.tag b{color:var(--p);margin-left:4px}
+.tag.on{background:var(--pc);border-color:var(--p);color:#fff}.tag.on b{color:#fff}
+.tag:disabled{opacity:.45;cursor:default}.tag small{display:block;font-weight:400;font-size:11px}.btn:disabled{opacity:.5}
+.meter{display:grid;grid-template-columns:1fr auto;margin:10px 0;font-size:13px}
+.meter>i{grid-column:1/-1;height:8px;background:var(--s2);border-radius:6px;overflow:hidden}.meter i i{display:block;height:100%;background:var(--p)}
+.grid.aw{grid-template-columns:minmax(0,1fr)}
+/* scholar view */
+.game main{max-width:440px;padding:12px 12px 100px}
+.app{--gold:#ffd54f}.app svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.app h2{margin:20px 0 10px;text-align:center}.app button{font-family:Roboto,system-ui,sans-serif}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.who,.bal{display:flex;align-items:center;gap:8px;background:var(--s1);border:2px solid var(--line);border-radius:30px;padding:5px 14px 5px 8px;color:var(--on)}
+.who small,.item small,.tile small{display:block;font-size:11px;color:var(--mut);font-weight:400}.bal{cursor:pointer;font-size:18px}
+.coin{display:inline-grid;place-items:center;width:1.6em;height:1.6em;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3b0,#f5b301);border:2px solid #b98200;color:#7a5200}
+.purse{background:radial-gradient(circle at 50% 0,#7c3aed,#2a0f57);color:#fff;border-radius:26px;border:2px solid #b388ff;box-shadow:0 6px 0 #1a0933;text-align:center;padding:20px}
+.purse>.coin{font-size:36px;animation:bob 2.4s ease-in-out infinite}.amt{font:800 64px/1.1 "Roboto Flex",Roboto,sans-serif}.purse small{opacity:.8}
+.purse .row{justify-content:center;margin-top:14px}.purse .btn{background:var(--gold);color:#3b2600}.purse .btn.o{background:#fff;color:#2a0f57}
+@keyframes bob{50%{transform:translateY(-6px)}}@media(prefers-reduced-motion:reduce){.purse>.coin{animation:none}}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tile,.round,.item{--c:var(--p);background:var(--s1);color:var(--on);border:2px solid var(--line);box-shadow:0 4px 0 var(--line);border-radius:18px;cursor:pointer}
+.tile{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 4px;font-size:12px}.tile b{font-size:24px;line-height:1}.tile svg,.round svg{color:var(--c)}
+.tile.on,.round.on,.item.on{border-color:var(--p);background:var(--s2)}.app button:active:enabled{transform:translateY(3px)}
+.a-academic{--c:#4f8ef7}.a-community{--c:#25b865}.a-leadership{--c:#f0558c}.a-skills{--c:#e0a100}.a-bonus{--c:#ff8a3d}.a-parental{--c:#9b6bff}
+.strip{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.round{display:flex;flex-direction:column;align-items:center;padding:10px 2px;font-size:12px}
+.list{display:grid;gap:10px}.item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;text-align:left;font-size:14px;cursor:default}
+button.item{cursor:pointer}.item>b{font-size:18px;color:var(--p);white-space:nowrap}.item:disabled{opacity:.45}
+.btn.wide{width:100%;margin-top:8px;padding:14px}
+.ticket{margin-top:16px;border:2px dashed var(--p);border-radius:18px;padding:16px;text-align:center;background:var(--s1)}.ticket b{display:block;font-size:22px;margin:4px 0 8px}
+.dock{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:min(440px,100%);display:grid;grid-template-columns:repeat(6,1fr);background:var(--s1);border:2px solid var(--line);border-bottom:0;border-radius:22px 22px 0 0;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));z-index:6}
+.dock button{background:none;border:0;color:var(--mut);display:flex;flex-direction:column;align-items:center;font-size:11px;padding:6px 0;border-radius:14px;cursor:pointer}
+.dock button.on{background:var(--pc);color:#fff}
+.game .toast{bottom:90px}

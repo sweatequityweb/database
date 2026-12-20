@@ -1,13 +1,9 @@
-const CAP={academic:999,community:75,leadership:90,skills:45,parental:50},REF={academic:340,community:75,leadership:90,skills:45,bonus:40,parental:50},AREAS={academic:'Academic',community:'Community',leadership:'Leadership',skills:'Skills',bonus:'Talent bonus',parental:'Parental'};
-const TIERS={'Top (98–100)':100,'High Diligent (95–97.9)':80,'Diligent (90–94.9)':60,'Average (85–89.9)':40};
-const ACT={academic:[['Report card tier','tier'],['Tutor',60],['Tutee',30],['Presentation',50],['Junior concept',20],['Project Phase 1',30],['Project Phase 2',30],['Project Phase 3 (clears gate)',20,'p3'],['Contest win bonus',20],['Publish bonus',30],['Ongoing business',50]],
-community:[['Service instance',15],['Organized an event',25],['Mentoring (per mentee)',20]],leadership:[['Holding a position',40],['Leading a project',30],['Facilitating a workshop',20]],
-skills:[['Internship',25],['Course',15],['Workshop',5],['Participation / training term',10]],bonus:[['Win',5],['Podium',2],['Representative selection',5],['Juried work',20]],parental:[['Volunteering',20],['Workshop',15],['Attended an event',10]]};
-const LAD=[[800,1,30000],[600,.75,22500],[400,.5,15000],[200,.25,7500],[0,0,0]];
+const CAP={academic:160,community:80,leadership:80,skills:50,parental:50},REF={academic:160,community:80,leadership:80,skills:50,bonus:30,parental:50},AREAS={academic:'Academic',community:'Community',leadership:'Leadership',skills:'Skills',bonus:'Talent bonus',parental:'Parental'};
+const LAD=[[1000,1,30000],[750,.75,22500],[500,.5,15000],[250,.25,7500],[0,0,0]];
 // Personal fields (database only). Parent skills is stored but never shown.
 const FLD=[['last','Last name'],['first','First name'],['middle','Middle name'],['barangay','Barangay'],['address','Address'],['gender','Gender'],['citizenship','Citizenship'],['religion','Religion'],['fatherName',"Father's name"],['fatherJob',"Father's occupation"],['motherName',"Mother's name"],['motherJob',"Mother's occupation"],['email','Email'],['contact','Contact number']];
 const HMAP={scholarid:'id',id:'id',householdid:'hh',household:'hh',entrygrade:'g0',entryyear:'y0',gradelevel:'grade',grade:'grade',lastname:'last',firstname:'first',middlename:'middle',barangay:'barangay',address:'address',gender:'gender',citizenship:'citizenship',religion:'religion',fathersname:'fatherName',fathersoccupation:'fatherJob',mothersname:'motherName',mothersoccupation:'motherJob',emailaddress:'email',email:'email',contactnumber:'contact',contact:'contact',parentskills:'parentSkills'};
-let AUTHUSER=null,UDOC=null,IN={},INL={},INLA=false,dsb='points',ig='type',wtab='points',st='access',US=[],LOADED=false,ME=null,SC=[],INFO={},S={years:[2026],year:2026,logs:[]},tab='scholars',sel=null,q='',editing=false,PEND=null,RM='cap',F={a:'academic',i:0,raw:100,id:null,date:'',note:'',att:'',ev:''},W={add:0,p3:false,pts:450,g:7};
+let AUTHUSER=null,UDOC=null,IN={},INL={},INLA=false,dsb='points',ig='type',wtab='points',st='access',US=[],LOADED=false,ME=null,SC=[],INFO={},S={years:[2026],year:2026,logs:[]},tab='scholars',sel=null,q='',editing=false,PEND=null,RM='cap',F={a:'academic',i:0,raw:100,id:null,y:null,date:'',note:'',att:'',ev:''},W={add:0,p3:false,pts:450,g:7};
 const isA=()=>ME==='admin',isT=()=>ME==='teacher',isS=()=>isA()||isT(),peso=n=>'₱'+n.toLocaleString('en-PH'),P=n=>isA()?peso(n):'',wt=g=>g<=8?.75:1,cem=p=>LAD.find(r=>p>=r[0]),f1=n=>Math.round(n*100)/100;
 const today=()=>new Date().toISOString().slice(0,10);
 const gIn=(s,y)=>s.g0+(y-s.y0),yl=y=>`SY${y}-${y+1}`,rate=c=>c[1]*100+'%'+(isA()?' · '+peso(c[2]):''),norm=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,''),esc=x=>String(x??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -19,23 +15,13 @@ const fbErr=e=>toast(e.code==='permission-denied'?'Not allowed for your account.
 function uiLoad(){try{const o=JSON.parse(localStorage.getItem('lla.ui')||'null');if(o&&AUTHUSER&&o.u===AUTHUSER.uid){tab=o.tab||tab;wtab=o.wtab||wtab;st=o.st||st;dsb=o.dsb||dsb;ig=o.ig||ig;sel=o.sel||null}}catch(e){}}
 function uiSave(){try{if(ME&&ME!=='new'&&ME!=='wait'&&AUTHUSER)localStorage.setItem('lla.ui',JSON.stringify({u:AUTHUSER.uid,tab,wtab,st,dsb,ig,sel}))}catch(e){}}
 function setMe(r){ME=r;if(!r){S.logs=[];SC=[];INFO={};IN={};INL={};INLA=false;sel=null;PEND=null;LOADED=false}else{tab=r==='admin'?'dash':'scholars';uiLoad()}draw()}
-function calc(s,extra){
- const lg=extra&&extra.length?S.logs.concat(extra):S.logs;
- let base=0,bon=0,rows=[],byAll={};
- for(const y of S.years){const g=gIn(s,y);if(g>12||g<7)continue;const w=wt(g),by={};
-  lg.filter(l=>l.sid===s.id&&l.y===y&&!l.v).forEach(l=>by[l.area]=(by[l.area]||0)+l.raw);
-  let cp=0;for(const a in CAP){const v=Math.min(by[a]||0,CAP[a]);cp+=v;byAll[a]=(byAll[a]||0)+v*w}
-  const b=Math.min(by.bonus||0,40);byAll.bonus=(byAll.bonus||0)+b*w;
-  rows.push({y,g,w,by,base:cp*w,bonus:b*w});base+=cp*w;bon+=b*w}
- const bc=Math.min(bon,120),cum=f1(base+bc),p3=lg.some(l=>l.sid===s.id&&l.p3&&!l.v),gate=s.g0<=8,held=gate&&!p3&&cum>=800,gt=held?799:cum;
- return{rows,cum,gt,p3,gate,held,bc,c:cem(gt),byAll}
-}
 const cc=c=>c>=1?'c4':c>=.75?'c3':c>=.5?'c2':c>0?'c1':'';
 const all=()=>SC.map(s=>({s,t:calc(s)}));
 function pick(id){sel=id||null;editing=false;W.add=0;const s=SC.find(x=>x.id===id);W.p3=s?calc(s).p3:false;if(id)F.id=id;draw()}
 function draw(){yr.textContent=yl(S.year);out.hidden=!ME;hl.hidden=!isS();
  if(!ME){nav.innerHTML='';main.innerHTML=loginV();return}
  if(ME==='new'||ME==='wait'){nav.innerHTML='';main.innerHTML=ME==='new'?newV():waitV();return}
+ if(!isA()&&wtab==='calc')wtab='points';
  const T=isA()?{dash:'Dashboard',scholars:'Scholars',review:'Proofs',program:'Program',settings:'Settings'}:isT()?{dash:'Dashboard',scholars:'Scholars',review:'Proofs',program:'Program',settings:'Access'}:{scholars:SC.length>1?'My scholars':'My scholar',program:'Program'};
  if(!T[tab])tab='scholars';
  nav.innerHTML=Object.entries(T).map(([k,v])=>`<button class="${k===tab?'on':''}" onclick="tab='${k}';draw()">${v}${k==='review'&&pending().length?`<span class="bdg">${pending().length}</span>`:''}${k==='settings'&&US.some(u=>u.status==='pending')?`<span class="bdg">${US.filter(u=>u.status==='pending').length}</span>`:''}</button>`).join('');
@@ -57,10 +43,10 @@ function dash(){if(!SC.length)return empty();const a=all().sort((x,y)=>y.t.gt-x.
  <h2>Leaderboard</h2><div class="card scroll"><table><thead><tr><th>ID</th><th>Name</th><th>Grade</th><th class="num">Cumulative</th><th>Grant</th></tr></thead><tbody>
  ${a.map(({s,t})=>{const g=gIn(s,S.year);return`<tr class="cl" onclick="tab='scholars';wtab='points';pick('${s.id}')"><td>${s.id}</td><td>${esc(nm(s))||'—'}</td><td>${g>12?'Graduated':g+` (×${wt(g)})`}</td><td class="num">${t.gt}${t.held?' <span class="chip w">gate</span>':''}</td><td><span class="chip ${cc(t.c[1])}">${t.c[1]*100}%</span></td></tr>`}).join('')}</tbody></table></div>`}
 /* ---- Radar: 5 spokes, Talent bonus folded into Skills ---- */
-const R5=[['academic','Academic',340],['skills','Skills + bonus',85],['leadership','Leadership',90],['community','Community',75],['parental','Parental',50]];
+const R5=[['academic','Academic',160],['skills','Skills + bonus',80],['leadership','Leadership',80],['community','Community',80],['parental','Parental',50]];
 function radar(by){
  const cx=200,cy=160,R=90,LR=113;
- const vals=R5.map(([k])=>k==='skills'?Math.min(by.skills||0,CAP.skills)+Math.min(by.bonus||0,40):Math.min(by[k]||0,CAP[k]));
+ const vals=R5.map(([k])=>k==='skills'?Math.min(by.skills||0,CAP.skills)+Math.min(by.bonus||0,30):Math.min(by[k]||0,CAP[k]));
  const tot=vals.reduce((a,b)=>a+b,0);
  const frac=i=>RM==='share'?(tot?vals[i]/tot:0):Math.min(1,vals[i]/R5[i][2]);
  const pt=(i,f)=>{const a=(-90+72*i)*Math.PI/180;return[cx+R*f*Math.cos(a),cy+R*f*Math.sin(a)]};
@@ -81,10 +67,10 @@ function radarCard(by){
  ${radar(by)}
  <p class="mut" style="text-align:center;margin-bottom:0">${RM==='cap'?'Each spoke is measured against its own realistic annual maximum, so every dimension can reach the rim. Talent bonus is folded into Skills.':'Each spoke shows that dimension’s share of the year’s total, so the five spokes add to 100%. Talent bonus is folded into Skills.'}</p></div>`;
 }
-function resH(){const s=SC.find(x=>x.id===sel),t=s&&calc(s),base=s?t.cum:W.pts,gate=(s?s.g0:W.g)<=8,pts=f1(base+W.add),held=gate&&!W.p3&&pts>=800,gt=held?799:pts,c=cem(gt),nx=LAD.slice().reverse().find(r=>r[0]>gt);
+function resH(){const s=SC.find(x=>x.id===sel),t=s&&calc(s),base=s?t.cum:W.pts,pts=f1(base+W.add),held=!W.p3&&pts>=1000,gt=held?999:pts,c=cem(gt),nx=LAD.slice().reverse().find(r=>r[0]>gt);
  return`<div class="mut">Grant at ${gt} points</div><div class="big">${c[1]*100}%</div>${isA()?`<div style="font-size:22px">${peso(c[2])}</div>`:''}${s&&(W.add>0||W.p3!==t.p3)?`<div class="mut">Now: ${rate(t.c)}</div>`:''}
- <p>${held?'The project gate holds this scholar at 799. Completing Phase 3 releases the 100% grant.':nx?`${f1(nx[0]-gt)} more points reach ${nx[1]*100}%${isA()?' ('+peso(nx[2])+')':''}.`:'Top tier reached.'}</p>
- <div class="ladder">${LAD.map(r=>`<div class="step ${r===c?'hit':''}"><span>${r[0]}${r[0]===800?'+':'–'+(r[0]===0?199:r[0]+199)} points</span><span>${r[1]*100}%${isA()?' · '+peso(r[2]):''}</span></div>`).join('')}</div><p class="mut">A step function: 799 points earns 75%, 800 earns 100%.</p>`}
+ <p>${held?'The project gate holds this scholar at the 75% tier. Completing Phase 3 releases the 100% grant.':nx?`${f1(nx[0]-gt)} more points reach ${nx[1]*100}%${isA()?' ('+peso(nx[2])+')':''}.`:'Top tier reached.'}</p>
+ <div class="ladder">${LAD.map(r=>`<div class="step ${r===c?'hit':''}"><span>${r[0]}${r[0]===1000?'+':'–'+(r[0]+249)} points</span><span>${r[1]*100}%${isA()?' · '+peso(r[2]):''}</span></div>`).join('')}</div><p class="mut">A step function: 999 points earns 75%, 1,000 earns 100%.</p>`}
 // Searchable checklist picker
 const searchList=()=>{const m=q.trim().toLowerCase();return SC.filter(x=>!m||x.id.toLowerCase().includes(m)||(nm(x)||'').toLowerCase().includes(m)||gl(x).toLowerCase().includes(m))};
 function pickerRows(list){
@@ -94,7 +80,7 @@ function pickerRows(list){
  <td style="width:32px"><span class="tick">${on?'✓':''}</span></td>
  <td><b>${x.id}</b>${nm(x)?' · '+esc(nm(x)):''}</td>
  <td>${gl(x)}</td>
- <td class="num"><span class="chip ${isS()?cc(t.c[1]):''}">${t.gt}${isS()?' · '+t.c[1]*100+'%':''}</span></td>
+ <td class="num">${isA()?`<span class="chip ${cc(t.c[1])}">${t.gt} · ${t.c[1]*100}%</span>`:''}</td>
  </tr>`}).join('')}</tbody></table>${list.length>80?`<p class="mut" style="padding:8px;margin:0">Showing 80 of ${list.length}. Type more to narrow.</p>`:''}`;
 }
 function refreshPicker(){const e=document.getElementById('plist');if(e)e.innerHTML=pickerRows(searchList())}
@@ -105,26 +91,16 @@ function pickerV(kind){
   <div class="field" style="margin:0;flex:1;min-width:200px"><label>Search &amp; tick a scholar</label>
    <input value="${esc(q)}" placeholder="Type an ID${isA()?' or name':''}…" oninput="q=this.value;refreshPicker()"></div>
   ${kind==='scholars'&&isA()?`<button class="btn o" onclick="newScholar()">Add scholar</button>`:''}
-  ${isS()?`<button class="btn o" onclick="pick('');wtab='calc';draw()">What-if</button>`:''}
+  ${isA()?`<button class="btn o" onclick="pick('');wtab='calc';draw()">What-if</button>`:''}
  </div>
  ${sel0?`<p class="mut" style="margin:8px 0 0">Selected <span class="chip c3">${esc(lab(sel0))}</span></p>`:''}
  <div class="scroll" id="plist" style="max-height:var(--ph,260px);margin-top:8px">${pickerRows(searchList())}</div>
  </div>`;
 }
-function pointsV(){
- const s=SC.find(x=>x.id===sel),t=calc(s),top='';
- const g=gIn(s,S.year),r=t.rows.find(x=>x.y===S.year),by=r?r.by:{},logs=S.logs.filter(l=>l.sid===s.id&&l.y===S.year).slice().sort((a,b)=>(b.date||'')>(a.date||'')?1:-1);
- const hero=`<div class="card hero"><div class="mut" style="color:#d1c4e9">${s.id}${nm(s)?' · '+esc(nm(s)):''}${isS()?' · '+s.hh:''}</div><div class="big">${t.gt}<span style="font-size:20px">/800</span></div><div>${g>12?'Graduated':'Grade '+g+' (×'+wt(g)+')'} · entered at Grade ${s.g0} in ${yl(s.y0)}</div>
- <div style="margin-top:10px"><span class="chip ${t.held?'w':'c4'}">${!t.gate?'Gate not applicable (entry Grade 9+)':t.p3?'Gate cleared · Phase 3 on record':t.held?'Held at 799 · needs Phase 3':'Needs Phase 3 before 800'}</span></div></div>`;
- return top+`<div class="grid" style="margin-top:14px">${hero}</div>`+cumCard(t)
- +`<h2>${yl(S.year)} stat graph</h2>`+radarCard(by)
- +`<h2>Year by year</h2><div class="card scroll"><table><thead><tr><th>Year</th><th>Grade</th><th class="num">Base</th><th class="num">Talent bonus</th><th class="num">Year total</th></tr></thead><tbody>${t.rows.map(x=>`<tr><td>${yl(x.y)}</td><td>${x.g} (×${x.w})</td><td class="num">${f1(x.base)}</td><td class="num">${f1(x.bonus)}</td><td class="num">${f1(x.base+x.bonus)}</td></tr>`).join('')}</tbody></table><p class="mut">Talent bonus lifetime cap is 120. Counted: ${f1(t.bc)}.</p></div>`
- +`<h2>Log history · ${yl(S.year)}</h2><div class="card scroll">${logs.length?`<table><thead><tr><th>Date</th><th>Area</th><th>Activity</th><th>Note</th><th class="num">Raw</th>${isS()?'<th></th>':''}</tr></thead><tbody>${logs.map(l=>`<tr style="${l.v?'opacity:.4;text-decoration:line-through':''}"><td>${l.date}</td><td>${AREAS[l.area]}</td><td>${esc(l.act)}${l.hh?' <span class="chip">household</span>':''}${l.p3?' <span class="chip c3">P3</span>':''}${proofBtn(l)}</td><td>${esc(l.note)||'—'}${isS()&&l.att?`<div class="mut">Attested by ${esc(l.att)} · ${esc(l.ev)}</div>`:''}</td><td class="num">${l.raw}</td>${isS()?`<td>${logBtns(l)}</td>`:''}</tr>`).join('')}</tbody></table>`:`<p class="mut">No logs for ${s.id} yet this year.${isS()?' Award points from the Award points tab.':''}</p>`}</div>`
- }
 function workspace(){
  if(!SC.length)return empty();
  const s=SC.find(x=>x.id===sel),side=isS()||SC.length>1;
- const W2=(isS()?[['points','Points'],['proofs','Proofs'],['profile','Profile'],['award','Award'],['calc','Calculator']].concat(isA()?[['info','Info']]:[]):[['points','Points'],['proofs','Proofs'],['profile','Profile']]);
+ const W2=(isS()?[['points','Points'],['proofs','Proofs'],['profile','Profile'],['award','Award']].concat(isA()?[['calc','Calculator'],['info','Info']]:[]):[['points','My credits'],['proofs','Add activity'],['profile','Profile']]);
  if(!W2.some(x=>x[0]===wtab))wtab='points';
  let body;
  if(!s&&!(isS()&&wtab==='calc'))body=`<div class="card mut">${isS()?'Select a scholar from the list to open their record.':'Select a scholar.'}</div>`;
@@ -235,71 +211,17 @@ function calcTab(){
  if(!SC.length)return empty();
  const s=SC.find(x=>x.id===sel),t=s&&calc(s);
  const top='';
- const calcCard=`<div class="card"><h2 style="margin-top:0">Grant calculator</h2>${s?`<div class="mut">Starting from ${t.cum} points earned${t.held?' · gate holds counted total at 799':''}</div>`:`<div class="field"><label>Cumulative points</label><input type="number" min="0" value="${W.pts}" oninput="W.pts=+this.value||0;cres.innerHTML=resH()"></div><div class="field"><label>Entry grade</label><select onchange="W.g=+this.value;cres.innerHTML=resH()">${[7,8,9,10,11,12].map(g=>`<option ${g===W.g?'selected':''}>${g}</option>`).join('')}</select></div>`}
- <div class="field"><label>What if they earn more? <b id="addv">+${W.add}</b> points</label><input type="range" min="0" max="400" step="5" value="${W.add}" oninput="W.add=+this.value;addv.textContent='+'+this.value;cres.innerHTML=resH()" style="padding:0;accent-color:#b388ff"></div>
+ const calcCard=`<div class="card"><h2 style="margin-top:0">Grant calculator</h2>${s?`<div class="mut">Starting from ${t.cum} points earned${t.held?' · gate holds the 75% tier':''}</div>`:`<div class="field"><label>Cumulative points</label><input type="number" min="0" value="${W.pts}" oninput="W.pts=+this.value||0;cres.innerHTML=resH()"></div><div class="field"><label>Entry grade</label><select onchange="W.g=+this.value;cres.innerHTML=resH()">${[7,8,9,10,11,12].map(g=>`<option ${g===W.g?'selected':''}>${g}</option>`).join('')}</select></div>`}
+ <div class="field"><label>What if they earn more? <b id="addv">+${W.add}</b> points</label><input type="range" min="0" max="600" step="5" value="${W.add}" oninput="W.add=+this.value;addv.textContent='+'+this.value;cres.innerHTML=resH()" style="padding:0;accent-color:#b388ff"></div>
  <label class="row"><input type="checkbox" style="width:auto" ${W.p3?'checked':''} onchange="W.p3=this.checked;cres.innerHTML=resH()"> Phase 3 project completed</label><div id="cres">${resH()}</div></div>`;
  return top+`<div class="grid" style="margin-top:14px">${calcCard}</div>`;
 }
-function award(){
- if(!SC.length)return empty();
- const A=ACT[F.a],it=A[F.i]||A[0];
- if(!F.id||!SC.find(x=>x.id===F.id))F.id=SC[0].id;
- if(!F.date)F.date=today();
- return`<div class="grid">
- <div class="card"><h2 style="margin-top:0">Award points</h2>
- <div class="row"><div class="field"><label>Scholar</label><div><b>${esc(lab(SC.find(x=>x.id===F.id)||{id:F.id}))}</b><div class="mut">Parental awards go to every active sibling in the household.</div></div></div>
- <div class="field"><label>Area</label><select onchange="F.a=this.value;F.i=0;F.raw=ACT[F.a][0][1]==='tier'?100:ACT[F.a][0][1];draw()">${Object.entries(AREAS).map(([k,v])=>`<option value="${k}" ${k===F.a?'selected':''}>${v}</option>`).join('')}</select></div>
- <div class="field"><label>Activity</label><select onchange="F.i=+this.value;const v=ACT[F.a][F.i][1];F.raw=v==='tier'?100:v;draw()">${A.map((x,i)=>`<option value="${i}" ${i===F.i?'selected':''}>${x[0]}</option>`).join('')}</select></div></div>
- <div class="row">${it[1]==='tier'?`<div class="field"><label>Report card tier</label><select onchange="F.raw=+this.value;prev();liveUpdate()">${Object.entries(TIERS).map(([k,v])=>`<option value="${v}" ${v===F.raw?'selected':''}>${k} → ${v}</option>`).join('')}</select></div>`:`<div class="field"><label>Raw points</label><input type="number" min="0" value="${F.raw}" oninput="F.raw=+this.value;prev();liveUpdate()"></div>`}
- <div class="field"><label>Date</label><input type="date" value="${F.date}" onchange="F.date=this.value"></div>
- <div class="field"><label>Note</label><input id="nt" value="${esc(F.note)}" placeholder="e.g. test — check with adviser" oninput="F.note=this.value"></div></div>
- <div class="row"><div class="field"><label>Attester (not a relative) *</label><input id="at" value="${esc(F.att)}" placeholder="Name and role, e.g. Ms. Cruz, adviser" oninput="F.att=this.value"></div><div class="field"><label>Evidence *</label><input id="ev" value="${esc(F.ev)}" placeholder="e.g. signed log, certificate, report card" oninput="F.ev=this.value"></div></div>
- ${proofField()}<div class="prev" id="prev"></div><button class="btn" onclick="saveAward()">Award points</button></div>
- <div class="card" id="live">${liveV()}</div>
- </div>
- <h2>Recent logs · ${F.id} <span class="mut" style="font-size:13px">newest first · void any mistake</span></h2><div class="card scroll">${recentV()}</div>`;
-}
-function liveV(){
- const s=SC.find(x=>x.id===F.id);if(!s)return'<p class="mut">Pick a scholar to see live points.</p>';
- const t=calc(s),g=gIn(s,S.year),r=t.rows.find(x=>x.y===S.year),by=r?r.by:{};
- const it=ACT[F.a][F.i]||ACT[F.a][0],raw=Math.max(0,+F.raw||0),tg=targets();
- const nt=calc(s,tg.map(x=>({sid:x.id,y:S.year,area:F.a,raw,p3:it[2]==='p3'})));
- const bmax=a=>a==='academic'?REF.academic:(a==='bonus'?40:CAP[a]);
- const bars=Object.keys(AREAS).map(a=>{
-  const cap=a==='bonus'?40:CAP[a],v=by[a]||0,pen=a===F.a?Math.min(raw,Math.max(0,cap-v)):0;
-  const base=Math.min(100,v/bmax(a)*100),add=Math.min(100-base,pen/bmax(a)*100);
-  return`<div style="margin:7px 0"><div class="row" style="justify-content:space-between;font-size:13px"><span>${AREAS[a]}</span><span class="mut">${v}/${cap}${pen?` · <b style="color:var(--p)">+${pen}</b>`:''}</span></div>
-  <div style="position:relative;background:var(--s2);height:8px;border-radius:6px;overflow:hidden;margin-top:3px"><div style="position:absolute;left:0;top:0;bottom:0;width:${base}%;background:var(--p)"></div>${pen?`<div style="position:absolute;top:0;bottom:0;left:${base}%;width:${add}%;background:#b388ff66"></div>`:''}</div></div>`}).join('');
- return`<h2 style="margin-top:0">Live points · ${s.id}</h2>
- <div class="mut">${g>12?'Graduated':'Grade '+g+' (×'+wt(g)+')'} · ${yl(S.year)}</div>
- <div class="row" style="justify-content:space-between;align-items:flex-end;margin-top:8px">
-  <div><div class="mut">Cumulative</div><div class="big" style="font-size:38px">${t.cum}</div></div>
-  <div style="text-align:right"><div class="mut">Counted</div><div class="big" style="font-size:38px">${t.gt}</div></div>
- </div>
- <div class="row" style="margin-top:6px"><span class="chip ${cc(t.c[1])}">${rate(t.c)}</span>${t.held?'<span class="chip w">gate held</span>':t.gate&&!t.p3?'<span class="chip c1">Phase 3 pending</span>':t.p3?'<span class="chip c4">Phase 3 cleared</span>':'<span class="chip c1">gate N/A</span>'}</div>
- ${raw>0?`<div class="prev" style="margin:12px 0"><div class="mut">Award this now${tg.length>1?` · ${tg.length} siblings`:''}</div>
-  <div>${t.cum} → <b>${nt.cum}</b> (+${f1(nt.cum-t.cum)}) · counted ${nt.gt} · <span class="chip ${cc(nt.c[1])}">${rate(nt.c)}</span>${t.held&&!nt.held?' <span class="chip c4">gate cleared</span>':''}${!t.held&&nt.held?' <span class="chip w">would be held</span>':''}</div></div>`:''}
- <div style="margin-top:12px">${bars}</div>
- <p class="mut" style="margin-bottom:0">Bars: ${yl(S.year)} points against each annual cap. The lighter part is the pending award.</p>`;
-}
-function liveUpdate(){const e=document.getElementById('live');if(e)e.innerHTML=liveV()}
 function recentV(){
- const rows=S.logs.filter(l=>l.sid===F.id).slice().sort((a,b)=>(b.date||'')>(a.date||'')?1:-1).slice(0,15);
+ const rows=S.logs.filter(l=>l.sid===F.id&&l.area!=='redeem').slice().sort((a,b)=>(b.date||'')>(a.date||'')?1:-1).slice(0,15);
  if(!rows.length)return`<p class="mut">No logs for ${F.id} yet.</p>`;
  return`<table><thead><tr><th>Date</th><th>Year</th><th>Area</th><th>Activity</th><th>Note</th><th class="num">Raw</th><th></th></tr></thead><tbody>
  ${rows.map(l=>`<tr style="${l.v?'opacity:.45;text-decoration:line-through':''}"><td>${l.date}</td><td>${yl(l.y)}</td><td>${AREAS[l.area]}</td><td>${esc(l.act)}${l.hh?' <span class="chip">household</span>':''}${l.p3?' <span class="chip c3">P3</span>':''}${proofBtn(l)}</td><td>${esc(l.note)||'—'}${isS()&&l.att?`<div class="mut">Attested by ${esc(l.att)} · ${esc(l.ev)}</div>`:''}</td><td class="num">${l.raw}</td><td>${logBtns(l)}</td></tr>`).join('')}</tbody></table>`;
 }
-function targets(){const s=SC.find(x=>x.id===F.id);return!s?[]:F.a==='parental'?SC.filter(x=>x.hh===s.hh&&gIn(x,S.year)<=12):[s]}
-function prev(){const e=document.getElementById('prev');if(!e)return;const a=F.a,cap=a==='bonus'?40:CAP[a];e.innerHTML=targets().map(s=>{const w=wt(gIn(s,S.year)),c=Math.min(F.raw,cap);return`<div><b>${s.id}</b> · raw ${F.raw} → capped ${c} → ×${w} → <b>${f1(c*w)}</b> weighted${F.raw>cap?' <span class="chip w">over annual cap</span>':''}</div>`}).join('')+(a==='parental'?'<div class="mut">One log per active sibling, each weighted to that sibling’s grade.</div>':'')+(a==='bonus'?'<div class="mut">Annual cap 40 and lifetime cap 120 apply to the total, not each entry.</div>':'')}
-function saveAward(){
- const A=ACT[F.a],it=A[F.i]||A[0],raw=+F.raw;
- if(!(raw>=0)){toast('Enter points of 0 or more.');return}
- const tg=targets();if(!tg.length){toast('Pick a scholar first.');return}
- if(!(F.att||'').trim()||!(F.ev||'').trim()){toast('Add the attester and the evidence.');return}
- const link=(F.proof||'').trim();if(link&&!parseProof(link)){toast(BADLINK);return}
- const sub=SUBS.find(x=>x.id===F.sub&&x.sid===F.id);
- const arr=tg.map(s=>({sid:s.id,y:S.year,area:F.a,act:it[0],raw,date:F.date||today(),note:(F.note||'').trim(),att:F.att.trim(),ev:F.ev.trim(),hh:F.a==='parental',p3:it[2]==='p3',v:false,proof:link}));
- FB.addLogs(arr,sub&&sub.id).then(()=>{F.proof='';F.sub=null;F.note='';F.ev='';const n=document.getElementById('nt');if(n)n.value='';const e=document.getElementById('ev');if(e)e.value='';toast(arr.length>1?`Points awarded to ${arr.length} siblings`:'Points awarded')}).catch(fbErr)}
 function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),3200)}
 function infoV(s){const i=INFO[s.id]||{};
  if(hide.checked)return`<h2>Scholar information</h2><div class="card mut">Hidden. Untick “Hide names” to view.</div>`;
@@ -344,15 +266,15 @@ function editLog(id){const l=S.logs.find(x=>x.id===id);if(!l||!isS())return;
   const proof=d.querySelector('#eP').value.trim();if(proof&&!parseProof(proof))return toast(BADLINK);
   FB.editLog(id,{proof,raw,date:d.querySelector('#eD').value,note:d.querySelector('#eN').value.trim(),att:d.querySelector('#eA').value.trim(),ev:d.querySelector('#eE').value.trim()},{proof:l.proof||'',raw:l.raw,date:l.date||'',note:l.note||'',att:l.att||'',ev:l.ev||''}).then(()=>{toast('Log updated');done()}).catch(fbErr)}}
 function paceChip(t){const s=SC.find(x=>x.id===sel);if(!s)return'';const ys=S.yearStart;if(!ys||today()<ys)return' <span class="chip c1">Not started</span>';
- const g=gIn(s,S.year),n=Math.max(1,13-s.g0),el=Math.min(1,Math.max(0,(Date.now()-new Date(ys))/315576e5)),exp=(S.paceGoal||800)*((g-s.g0)+el)/n,r=t.cum/exp;
+ const g=gIn(s,S.year),n=Math.max(1,13-s.g0),el=Math.min(1,Math.max(0,(Date.now()-new Date(ys))/315576e5)),exp=1000*((g-s.g0)+el)/n,r=t.cum/exp;
  return r>=.95?' <span class="chip c4">On pace</span>':r>=.75?' <span class="chip c2">Close</span>':' <span class="chip w">Behind</span>'}
-function savePrg(){FB.setConfig({yearStart:yst.value,paceGoal:+pgl.value||800,slidesUrl:sll.value.trim()}).then(()=>toast('Saved')).catch(fbErr)}
+function savePrg(){FB.setConfig({yearStart:yst.value,paceGoal:+pgl.value||1000,slidesUrl:sll.value.trim()}).then(()=>toast('Saved')).catch(fbErr)}
 const slideEmbed=u=>{const m=String(u||'').match(/presentation\/d\/(e\/)?([\w-]+)/);return m?`https://docs.google.com/presentation/d/${m[1]||''}${m[2]}/embed?start=false&loop=false`:''};
 function programV(){const u=slideEmbed(S.slidesUrl);return`<div class="card"><h2 style="margin-top:0">About the program</h2>${u?`<div style="position:relative;padding-top:56.25%;border-radius:12px;overflow:hidden"><iframe src="${esc(u)}" style="position:absolute;inset:0;width:100%;height:100%;border:0" allowfullscreen title="Program presentation"></iframe></div><p><a href="${esc(S.slidesUrl)}" target="_blank" rel="noopener" style="color:var(--p)">Open in Google Slides</a></p>`:`<p class="mut">${isA()?'Add a Google Slides link under Data & years.':'The presentation has not been added yet.'}</p>`}</div>`}
 function voidLog(id){const l=S.logs.find(x=>x.id===id);
  const d=l?`${l.date||''} · ${AREAS[l.area]} · ${l.act}${l.note?' · “'+l.note+'”':''} · ${l.raw} pts`:'this log';
  if(confirm(`Void ${d}?\nIt stays on record but stops counting.`))FB.voidLog(id).then(()=>toast('Log voided')).catch(fbErr)}
-function setCards(){return{prog:`<div class="card"><h2 style="margin-top:0">Program settings</h2><div class="field"><label>Program year starts</label><input id="yst" type="date" value="${esc(S.yearStart||'')}"></div><div class="field"><label>Pace goal (points by graduation)</label><input id="pgl" type="number" value="${S.paceGoal||800}"></div><div class="field"><label>Google Slides link (Program tab)</label><input id="sll" value="${esc(S.slidesUrl||'')}" placeholder="https://docs.google.com/presentation/d/..."></div><button class="btn" onclick="savePrg()">Save</button></div>`,imp:`<div class="card"><h2 style="margin-top:0">Import scholars from Excel</h2><p class="mut">Reads the columns by name, so extra or reordered columns are fine. Scholars already in the database are matched by Scholar ID, or by name, and updated. New names are added.</p>
+function setCards(){return{prog:`<div class="card"><h2 style="margin-top:0">Program settings</h2><div class="field"><label>Program year starts</label><input id="yst" type="date" value="${esc(S.yearStart||'')}"></div><div class="field"><label>Pace goal (points by graduation)</label><input id="pgl" type="number" value="${1000}"></div><div class="field"><label>Google Slides link (Program tab)</label><input id="sll" value="${esc(S.slidesUrl||'')}" placeholder="https://docs.google.com/presentation/d/..."></div><button class="btn" onclick="savePrg()">Save</button></div>`,imp:`<div class="card"><h2 style="margin-top:0">Import scholars from Excel</h2><p class="mut">Reads the columns by name, so extra or reordered columns are fine. Scholars already in the database are matched by Scholar ID, or by name, and updated. New names are added.</p>
  <div class="field"><label>School year of this file</label><select id="iy">${S.years.map(y=>`<option value="${y}" ${y===S.year?'selected':''}>${yl(y)}</option>`).join('')}</select></div>
  <div class="field"><label>Excel file (.xlsx)</label><input type="file" accept=".xlsx,.xls" onchange="readXlsx(this.files[0])"></div></div>
  `,exp:`<div class="card"><h2 style="margin-top:0">Export to Excel</h2><p class="mut">One file with three sheets: Scholars (all saved information), Points and Logs. The Scholars sheet can be imported again.</p><button class="btn" onclick="exportXlsx()">Download Excel</button></div>
@@ -407,7 +329,7 @@ function commitImport(){const n=PEND.items.length;FB.saveScholars(PEND.items.fil
 function exportXlsx(){if(!window.XLSX){toast('The Excel library did not load. Reload and try again.');return}
  const sc=SC.map(s=>{const i=INFO[s.id]||{},o={'Scholar ID':s.id,'Household ID':s.hh,'Entry Year':s.y0,'Entry Grade':s.g0,'Grade Level':gIn(s,S.year)>12?'Graduated':'Grade '+gIn(s,S.year),'Barangay':i.barangay||'','Last Name':i.last||'','First Name':i.first||'','Middle Name':i.middle||'','Address':i.address||'','Gender':i.gender||'','Citizenship':i.citizenship||'','Religion':i.religion||'',"Father's Name":i.fatherName||'',"Father's Occupation":i.fatherJob||'',"Mother's Name":i.motherName||'',"Mother's Occupation":i.motherJob||'','E-mail Address':i.email||'','Contact Number':i.contact||'','Parent Skills':i.parentSkills||''};return Object.assign(o,i.extra||{})});
  const pts=SC.map(s=>{const t=calc(s),i=INFO[s.id]||{},o={'Scholar ID':s.id,Name:`${i.first||''} ${i.last||''}`.trim(),Grade:gIn(s,S.year),'Cumulative points':t.cum,'Counted total':t.gt,'Grant %':t.c[1]*100,'Grant (PHP)':t.c[2],'Project gate':t.held?'Held':t.p3?'Cleared':t.gate?'Pending':'N/A'};t.rows.forEach(r=>o[yl(r.y)]=f1(r.base+r.bonus));return o});
- const lg=S.logs.map(l=>({'Scholar ID':l.sid,Year:yl(l.y),Date:l.date,Area:AREAS[l.area],Activity:l.act,'Raw points':l.raw,Household:l.hh?'yes':'',Note:l.note||'',Voided:l.v?'yes':'',Proof:l.proof||''}));
+ const lg=S.logs.map(l=>({'Scholar ID':l.sid,Year:yl(l.y),Date:l.date,Area:AREAS[l.area]||'Redeemed',Activity:l.act,'Raw points':l.raw,Household:l.hh?'yes':'',Note:l.note||'',Voided:l.v?'yes':'',Proof:l.proof||''}));
  const wb=XLSX.utils.book_new();[['Scholars',sc],['Points',pts],['Logs',lg]].forEach(([n,d])=>XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(d),n));
  XLSX.writeFile(wb,`sweat-equity_${new Date().toISOString().slice(0,10)}.xlsx`)}
 draw();
